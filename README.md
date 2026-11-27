@@ -6,7 +6,7 @@ Give BEAST a 3D animal or human MRI in NIfTI format and get a binary brain mask 
 
 ## Install and run
 
-With Python 3.12, open a terminal in the folder with your scan and run:
+Check that you have Python 3.12 with `python3.12 --version`. On a Mac with Homebrew, install it with `brew install python@3.12` if needed. Then open a terminal in the folder containing your scan and run:
 
 ```bash
 python3.12 -m venv .venv
@@ -16,6 +16,8 @@ beast scan.nii.gz --output scan_brain_mask.nii.gz
 ```
 
 Replace `scan.nii.gz` with your scan filename. Use a new filename for the mask. [Download the wheel](https://github.com/schillkg/BEAST-brain-extraction/releases/download/v0.1.1/animal_brainmask-0.1.1-py3-none-any.whl) · [Apptainer / Singularity SIF](container/README.md)
+
+`.venv` keeps BEAST and its dependencies in a project folder. Use `source .venv/bin/activate` again when you open a new terminal in that folder. On Apple Silicon Macs, BEAST uses the CPU.
 
 The wheel includes the model. Installation downloads PyTorch and the other dependencies. After installation, inference works offline. BEAST uses CUDA when available and otherwise uses the CPU. Add `--device cpu` to select the CPU explicitly or `--device cuda` to require an NVIDIA GPU.
 
