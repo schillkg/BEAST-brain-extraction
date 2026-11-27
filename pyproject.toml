@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "animal-brainmask"
+version = "0.1.1"
+description = "BEAST brain extraction for MRI across species and image types"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "nnunetv2==2.8.1",
+    "torch==2.8.0",
+    "numpy==2.2.6",
+    "scipy==1.15.3",
+    "nibabel==5.3.2",
+]
+
+[project.urls]
+Homepage = "https://github.com/schillkg/BEAST-brain-extraction"
+
+[project.scripts]
+beast = "animal_brainmask.cli:main"
+abet = "animal_brainmask.cli:main"
+anybrainseg = "animal_brainmask.cli:main"
+sab = "animal_brainmask.cli:main"
+unistrip = "animal_brainmask.cli:main"
+animalbrainseg = "animal_brainmask.cli:main"
+animalbrainmask = "animal_brainmask.cli:main"
+animal-brainmask = "animal_brainmask.cli:main"
+
+[tool.setuptools]
+packages = ["animal_brainmask"]
+
+[tool.setuptools.package-data]
+animal_brainmask = ["model/config.json", "model/model.json", "model/results/*/*/*.json", "model/results/*/*/fold_0/*.pth"]
