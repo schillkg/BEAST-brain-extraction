@@ -1,6 +1,8 @@
-# BEAST · Brain Extraction Across Species and Types
+# Animal and human brain extraction tool with BEAST
 
-Give BEAST a 3D NIfTI MRI and get a binary brain mask on the same voxel grid.
+**B**rain **E**xtraction **A**cross **S**pecies and **T**ypes
+
+Give BEAST a 3D animal or human MRI in NIfTI format and get a binary brain mask on the same voxel grid.
 
 ## Install and run
 
