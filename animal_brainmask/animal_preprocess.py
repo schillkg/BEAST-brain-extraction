@@ -223,13 +223,36 @@ def save_native_mask(probability, mapping, original_image_path, output_path, thr
             or spatial_fingerprint(header) != mapping['spatial_header_sha256']):
         raise ValueError('Original spatial header changed since preprocessing')
     values = (restore_probability(probability, mapping) >= threshold).astype(np.uint8)
-    output = image.__class__(values.reshape(image.shape), affine=None, header=header.copy())
-    # The constructor can check/normalize header fields. Restore their raw bytes.
+    write_native_image(image, header, values.reshape(image.shape), output_path, calibration=(0, 1))
+    return output_path
+
+
+def save_brain_extracted(original_image_path, mask_path, output_path):
+    """Keep original MRI intensities inside the saved mask and set the exterior to zero."""
+    original = nib.load(original_image_path)
+    header = raw_header(original_image_path, original)
+    mask = nib.load(mask_path)
+    mask_values = np.asanyarray(mask.dataobj)
+    if (mask.shape != original.shape
+            or spatial_fingerprint(raw_header(mask_path, mask)) != spatial_fingerprint(header)
+            or mask_values.dtype != np.dtype('uint8')
+            or np.any(mask_values > 1)):
+        raise ValueError('Expected a binary mask on the original MRI grid')
+    values = np.where(mask_values != 0, np.asanyarray(original.dataobj), 0)
+    write_native_image(original, header, values, Path(output_path))
+
+
+def write_native_image(image, header, values, output_path, *, calibration=None):
+    """Verify a temporary NIfTI before publishing it without replacing an existing file."""
+    output = image.__class__(values, affine=None, header=header.copy())
+    # The constructor can normalize the header. Restore the original spatial fields.
     for key in SPATIAL_FIELDS:
         output.header[key] = header[key]
-    output.header.set_data_dtype(np.uint8)
+    output.header.set_data_dtype(values.dtype)
+    # The proxy already applied the input image's scaling.
     output.header.set_slope_inter(1, 0)
-    output.header['cal_min'], output.header['cal_max'] = 0, 1
+    if calibration is not None:
+        output.header['cal_min'], output.header['cal_max'] = calibration
     output_path.parent.mkdir(parents=True, exist_ok=True)
     suffix = '.nii.gz' if output_path.name.endswith('.nii.gz') else '.nii'
     fd, name = tempfile.mkstemp(prefix='.' + output_path.stem + '.', suffix=suffix, dir=output_path.parent)
@@ -240,12 +263,12 @@ def save_native_mask(probability, mapping, original_image_path, output_path, thr
         saved = nib.load(temporary)
         saved_header = raw_header(temporary, saved)
         if (saved.shape != image.shape or spatial_fingerprint(saved_header) != spatial_fingerprint(header)
-                or saved.get_data_dtype() != np.dtype('uint8')
+                or saved.get_data_dtype().newbyteorder('=') != values.dtype.newbyteorder('=')
                 or float(saved_header['scl_slope']) != 1 or float(saved_header['scl_inter']) != 0
-                or not np.array_equal(np.asanyarray(saved.dataobj), values.reshape(image.shape))):
-            raise ValueError('Saved mask failed native-grid/header/voxel verification')
+                or not np.array_equal(np.asanyarray(saved.dataobj), values, equal_nan=True)):
+            raise ValueError('Saved output failed native-grid/header/voxel verification')
         try:
-            os.link(temporary, output_path)  # Atomic publication without replacement.
+            os.link(temporary, output_path)
         except OSError as error:
             if error.errno not in (errno.ENOTSUP, errno.EOPNOTSUPP, errno.ENOSYS):
                 raise
@@ -256,4 +279,3 @@ def save_native_mask(probability, mapping, original_image_path, output_path, thr
                 os.fsync(destination.fileno())
     finally:
         temporary.unlink(missing_ok=True)
-    return output_path

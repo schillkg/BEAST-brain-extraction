@@ -11,27 +11,37 @@ Check that you have Python 3.12 with `python3.12 --version`. On a Mac with Homeb
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install https://github.com/schillkg/BEAST-brain-extraction/releases/download/v0.1.1/animal_brainmask-0.1.1-py3-none-any.whl
-beast scan.nii.gz --output scan_brain_mask.nii.gz
+python -m pip install https://github.com/schillkg/BEAST-brain-extraction/releases/download/v0.1.2/animal_brainmask-0.1.2-py3-none-any.whl
+beast scan.nii.gz --mask scan_brain_mask.nii.gz
 ```
 
-Replace `scan.nii.gz` with your scan filename. Use a new filename for the mask. [Download the wheel](https://github.com/schillkg/BEAST-brain-extraction/releases/download/v0.1.1/animal_brainmask-0.1.1-py3-none-any.whl) · [Apptainer / Singularity SIF](container/README.md)
+Replace `scan.nii.gz` with your scan filename. Use a new filename for the mask. [Download the wheel](https://github.com/schillkg/BEAST-brain-extraction/releases/download/v0.1.2/animal_brainmask-0.1.2-py3-none-any.whl) · [Apptainer / Singularity SIF](container/README.md)
 
 `.venv` keeps BEAST and its dependencies in a project folder. Use `source .venv/bin/activate` again when you open a new terminal in that folder. On Apple Silicon Macs, BEAST uses the CPU.
 
 The wheel includes the model. Installation downloads PyTorch and the other dependencies. After installation, inference works offline. BEAST uses CUDA when available and otherwise uses the CPU. Add `--device cpu` to select the CPU explicitly or `--device cuda` to require an NVIDIA GPU.
+
+## Save the brain-extracted image too
+
+Add `--brain-extracted` to save the MRI with its original intensities inside the mask and zeros outside. Both files use the input voxel grid.
+
+```bash
+beast scan.nii.gz --mask scan_mask.nii.gz --brain-extracted scan_brain.nii.gz
+```
+
+The default output is the binary mask. `--output` and `-o` are also accepted for the mask path.
 
 ## Run with Apptainer
 
 From the folder containing your scan, set `SIF` to your container file.
 
 ```bash
-SIF=path/to/animal-brainmask-0.1.0.sif
+SIF=path/to/animal-brainmask-0.1.2.sif
 apptainer run --nv --cleanenv --bind "$PWD:/data" "$SIF" \
-  /data/scan.nii.gz --output /data/scan_brain_mask.nii.gz --device cuda
+  /data/scan.nii.gz --mask /data/scan_brain_mask.nii.gz --device cuda
 ```
 
-For CPU, omit `--nv` and use `--device cpu`. [Container instructions](container/README.md)
+To also save the brain-extracted MRI, append `--brain-extracted /data/scan_brain.nii.gz`. For CPU, omit `--nv` and use `--device cpu`. [Container instructions](container/README.md)
 
 ## What goes in and comes out
 
