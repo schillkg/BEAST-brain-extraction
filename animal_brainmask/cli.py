@@ -1,6 +1,7 @@
 """Command-line brain masking on the input MRI grid."""
 import argparse
 import json
+from importlib.metadata import version
 from pathlib import Path
 
 from .inference import configure, predict_image
@@ -9,6 +10,8 @@ from .inference import configure, predict_image
 def main():
     parser = argparse.ArgumentParser(
         description='Create a binary brain mask from a 3D MRI, with an optional brain-extracted image.')
+    parser.add_argument('--version', action='version',
+                        version='nn-BEAST ' + version('animal-brainmask'))
     parser.add_argument('image', type=Path, help='3D MRI in .nii or .nii.gz format')
     parser.add_argument('--mask', '-o', '--output', type=Path, required=True, metavar='PATH',
                         help='New .nii or .nii.gz mask file (-o and --output also work)')

@@ -4,10 +4,10 @@ The SIF contains BEAST, the model, Python, and CUDA-enabled PyTorch. Use an x86-
 
 ## Run
 
-From the folder containing your MRI, set `SIF` to your container file and run:
+From the folder containing your MRI, set `SIF` to your container file and run the following command.
 
 ```bash
-SIF=path/to/animal-brainmask-0.1.2.sif
+SIF=path/to/animal-brainmask-0.2.1.sif
 apptainer run --nv --cleanenv --bind "$PWD:/data" "$SIF" \
   /data/scan.nii.gz --mask /data/scan_brain_mask.nii.gz --device cuda
 ```
@@ -16,13 +16,18 @@ Add `--brain-extracted /data/scan_brain.nii.gz` to also write the brain-extracte
 
 ## Get the SIF
 
-Public hosting for the prebuilt SIF is pending. You can build it with the [release wheel](https://github.com/schillkg/BEAST-brain-extraction/releases/download/v0.1.2/animal_brainmask-0.1.2-py3-none-any.whl) and the scripts in this directory. The build host needs internet access, Apptainer or Singularity, curl, and squashfs-tools. From the repository directory:
+Build the SIF from the [release wheel](https://github.com/schillkg/BEAST-brain-extraction/releases/download/v0.2.1/animal_brainmask-0.2.1-py3-none-any.whl) and the scripts in this directory. The build host needs internet access, Apptainer or Singularity, curl, and squashfs-tools. Run these commands from the repository directory.
 
 ```bash
-bash container/build.sh ./animal_brainmask-0.1.2-py3-none-any.whl ./beast.sif
+base=https://github.com/schillkg/BEAST-brain-extraction/releases/download/v0.2.1
+wheel=animal_brainmask-0.2.1-py3-none-any.whl
+curl -fLO "$base/$wheel"
+curl -fLsS "$base/SHA256SUMS" | grep -F "  $wheel" | sha256sum -c - &&
+    bash container/build.sh "./$wheel" ./animal-brainmask-0.2.1.sif
+apptainer run --cleanenv ./animal-brainmask-0.2.1.sif --version
 ```
 
-Preprocessing is part of every inference run. The [preprocessing script](preprocess.py) is also available inside the container for inspecting the working grid:
+Preprocessing is part of every inference run. The [preprocessing script](preprocess.py) is also available inside the container for inspecting the working grid.
 
 ```bash
 apptainer exec --cleanenv --bind "$PWD:/data" "$SIF" \
